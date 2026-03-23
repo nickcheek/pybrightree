@@ -14,13 +14,13 @@ def main() -> None:
 
     result = client.Patient().PatientSearch(
         {
-            "SearchParams": {
-                "Branch": {"Value": 102},
-                "LastName": {"Value": "Smith"},
+            "searchRequest": {
+                "BranchID": 102,
+                "LastName": "Smith",
             },
-            "SortParams": [],
-            "page": 1,
+            "sortRequest": [],
             "pageSize": 25,
+            "page": 1,
         }
     )
 
