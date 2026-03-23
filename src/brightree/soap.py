@@ -21,8 +21,17 @@ class ZeepSoapClient:
         session = Session()
         session.auth = HTTPBasicAuth(username, password)
         transport = Transport(session=session)
-        self._service = Client(wsdl=wsdl, transport=transport).create_service("{*}", location)
+        client = Client(wsdl=wsdl, transport=transport)
+        binding_name = self._resolve_binding_name(client)
+        self._service = client.create_service(binding_name, location)
 
     def call(self, method: str, params: dict[str, Any]) -> Any:
         operation = getattr(self._service, method)
         return operation(**params)
+
+    @staticmethod
+    def _resolve_binding_name(client: Any) -> Any:
+        bindings = getattr(getattr(client, "wsdl", None), "bindings", None)
+        if not bindings:
+            raise BrightreeException("No SOAP bindings were found in the WSDL.")
+        return next(iter(bindings))
