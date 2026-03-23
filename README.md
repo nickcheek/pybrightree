@@ -1,11 +1,12 @@
 # pybrightree
 
 `pybrightree` is a Python SOAP wrapper for Brightree.
+https://pypi.org/project/pybrightree/
 
 ## Install
 
 ```bash
-pip install -e .
+pip install pybrightree
 ```
 
 The package installs as `pybrightree` and is imported as `brightree`.
