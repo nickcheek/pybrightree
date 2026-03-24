@@ -70,6 +70,14 @@ class BaseService:
         self._ensure_iterable(method, query)
         return self._api_call(method, dict(query))
 
+    @staticmethod
+    def _coerce_payload(payload: Any, field_name: str) -> dict[str, Any]:
+        if isinstance(payload, Mapping):
+            return dict(payload)
+        if hasattr(payload, "__dict__"):
+            return dict(vars(payload))
+        raise BrightreeException(f"{field_name} must be a dict or object-like payload", 1003)
+
     def _call_with_special(self, method: str, param_names: tuple[str, ...], *args: Any) -> Any:
         params = {}
         for index, param_name in enumerate(param_names):

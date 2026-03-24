@@ -50,6 +50,18 @@ class ServiceTest(unittest.TestCase):
         self.assertIn("service", config)
         self.assertIn("patient", config["service"])
         self.assertIn("doctor", config["service"])
+        self.assertEqual(
+            config["service"]["patient"],
+            "https://webservices.brightree.net/v0100-2410/OrderEntryService/patientservice.svc",
+        )
+        self.assertEqual(
+            config["service"]["salesorder"],
+            "https://webservices.brightree.net/v0100-2409/OrderEntryService/SalesOrderService.svc",
+        )
+        self.assertEqual(
+            config["service"]["security"],
+            "https://webservices.brightree.net/v0100-2407/SecurityService/UserSecurityService.svc",
+        )
 
     def test_constructor_requires_credentials(self) -> None:
         with self.assertRaises(BrightreeException) as ctx:
@@ -111,12 +123,140 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 1003)
         self.assertIn("Invalid Brightree ID: 0", str(ctx.exception))
 
+    def test_fetch_patient_opt_in_status(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+        result = service.fetch_patient_opt_in_status(12345, "5551234567")
+        self.assertEqual(result["method"], "FetchPatientOptInStatus")
+        self.assertEqual(result["params"], {"brightreeId": 12345, "patientPhone": "5551234567"})
+
+    def test_fetch_patient_opt_in_status_validates_inputs(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+        with self.assertRaises(BrightreeException) as ctx:
+            service.fetch_patient_opt_in_status(0, "5551234567")
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("Invalid Brightree ID: 0", str(ctx.exception))
+
+        with self.assertRaises(BrightreeException) as ctx:
+            service.fetch_patient_opt_in_status(12345, "")
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("patient_phone must be non-empty", str(ctx.exception))
+
+    def test_update_patient_opt_in_status_accepts_dict_and_object_payloads(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+
+        dict_result = service.update_patient_opt_in_status({"Status": True})
+        self.assertEqual(
+            dict_result["params"],
+            {"patientOptInStatus": {"Status": True}},
+        )
+
+        object_result = service.update_patient_opt_in_status(SimpleNamespace(Status=False))
+        self.assertEqual(
+            object_result["params"],
+            {"patientOptInStatus": {"Status": False}},
+        )
+
+    def test_update_patient_opt_in_status_validates_payload(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+        with self.assertRaises(BrightreeException) as ctx:
+            service.update_patient_opt_in_status("invalid")
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("patient_opt_in_status must be a dict or object-like payload", str(ctx.exception))
+
+    def test_additional_patient_contact_methods(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+
+        create_result = service.additional_patient_contact_create({"Name": "Jane"})
+        self.assertEqual(create_result["method"], "AdditionalPatientContactCreate")
+        self.assertEqual(create_result["params"], {"AdditionalPatientContact": {"Name": "Jane"}})
+
+        fetch_result = service.additional_patient_contact_fetch_by_brightree_id("12345")
+        self.assertEqual(fetch_result["method"], "AdditionalPatientContactFetchByBrightreeID")
+        self.assertEqual(fetch_result["params"], {"PatientBrightreeID": "12345"})
+
+        update_result = service.additional_patient_contact_update(55, SimpleNamespace(Name="Jane Updated"))
+        self.assertEqual(update_result["method"], "AdditionalPatientContactUpdate")
+        self.assertEqual(
+            update_result["params"],
+            {"BrightreePatientContactKey": 55, "AdditionalPatientContact": {"Name": "Jane Updated"}},
+        )
+
+    def test_additional_patient_contact_methods_validate_inputs(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+
+        with self.assertRaises(BrightreeException) as ctx:
+            service.additional_patient_contact_create("invalid")
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("additional_patient_contact must be a dict or object-like payload", str(ctx.exception))
+
+        with self.assertRaises(BrightreeException) as ctx:
+            service.additional_patient_contact_fetch_by_brightree_id("")
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("patient_brightree_id must be non-empty", str(ctx.exception))
+
+        with self.assertRaises(BrightreeException) as ctx:
+            service.additional_patient_contact_update(0, {"Name": "Jane"})
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("Invalid BrightreePatientContactKey: 0", str(ctx.exception))
+
     def test_sales_order_fetch_requires_brightree_id_field(self) -> None:
         service = SalesOrder(info_for("salesorder"), client_factory=FakeSoapClient)
         with self.assertRaises(BrightreeException) as ctx:
             service.SalesOrderFetchByBrightreeID({})
         self.assertEqual(ctx.exception.code, 1003)
         self.assertIn("BrightreeID is required for SalesOrderFetchByBrightreeID", str(ctx.exception))
+
+    def test_sales_order_patient_note_comment_fetch_aliases(self) -> None:
+        service = SalesOrder(info_for("salesorder"), client_factory=FakeSoapClient)
+        plural_result = service.patient_notes_comment_fetch(44)
+        alias_result = service.patient_note_comment_fetch(44)
+        direct_result = service.PatientNoteCommentFetch(44)
+        query_result = service.PatientNoteCommentFetch({"PatientNoteKey": 44})
+
+        self.assertEqual(plural_result["method"], "PatientNoteCommentFetch")
+        self.assertEqual(plural_result["params"], {"PatientNoteKey": 44})
+        self.assertEqual(alias_result["params"], {"PatientNoteKey": 44})
+        self.assertEqual(direct_result["params"], {"PatientNoteKey": 44})
+        self.assertEqual(query_result["params"], {"PatientNoteKey": 44})
+
+    def test_sales_order_new_passthrough_methods(self) -> None:
+        service = SalesOrder(info_for("salesorder"), client_factory=FakeSoapClient)
+        quick_add_payload = {"SalesOrderBrightreeID": 123, "Items": [{"Item": "A"}]}
+        payor_payload = {"TemplateKey": 9, "Payor": {"ID": 2}}
+
+        quick_add_result = service.sales_order_quick_add_item_with_items_data_return(quick_add_payload)
+        payor_result = service.sales_order_template_update_item_payor(payor_payload)
+
+        self.assertEqual(quick_add_result["method"], "SalesOrderQuickAddItemWithItemsDataReturn")
+        self.assertEqual(quick_add_result["params"], quick_add_payload)
+        self.assertEqual(payor_result["method"], "SalesOrderTemplateUpdateItemPayor")
+        self.assertEqual(payor_result["params"], payor_payload)
+
+    def test_security_user_group_bdm_permissions_methods(self) -> None:
+        service = Security(info_for("security"), client_factory=FakeSoapClient)
+
+        fetch_result = service.user_group_bdm_permissions_fetch_by_user_group_brightree_id(77)
+        self.assertEqual(fetch_result["method"], "UserGroupBDMPermissionsFetchByUserGroupBrightreeID")
+        self.assertEqual(fetch_result["params"], {"UserGroupBrightreeID": 77})
+
+        dict_result = service.user_group_bdm_permissions_update(77, {"CanEdit": True})
+        self.assertEqual(
+            dict_result["params"],
+            {"UserGroupBrightreeID": 77, "UserGroupBDMPermissions": {"CanEdit": True}},
+        )
+
+        object_result = service.user_group_bdm_permissions_update(77, SimpleNamespace(CanEdit=False))
+        self.assertEqual(
+            object_result["params"],
+            {"UserGroupBrightreeID": 77, "UserGroupBDMPermissions": {"CanEdit": False}},
+        )
+
+    def test_security_user_group_bdm_permissions_update_validates_payload(self) -> None:
+        service = Security(info_for("security"), client_factory=FakeSoapClient)
+        with self.assertRaises(BrightreeException) as ctx:
+            service.user_group_bdm_permissions_update(77, "invalid")
+        self.assertEqual(ctx.exception.code, 1003)
+        self.assertIn("user_group_bdm_permissions must be a dict or object-like payload", str(ctx.exception))
 
     def test_soap_faults_are_wrapped_with_request_context(self) -> None:
         service = Doctor(info_for("doctor"), client_factory=FaultingSoapClient)

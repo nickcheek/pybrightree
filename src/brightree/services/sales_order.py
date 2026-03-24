@@ -32,6 +32,7 @@ class SalesOrder(BaseService):
         "SalesOrderOverrideValidationHeaderMessage": True,
         "SalesOrderPayorSearch": True,
         "SalesOrderQuickAddItem": True,
+        "SalesOrderQuickAddItemWithItemsDataReturn": True,
         "SalesOrderRemoveItem": True,
         "SalesOrderRemoveMarketingReferral": True,
         "SalesOrderSearch": True,
@@ -56,6 +57,7 @@ class SalesOrder(BaseService):
         "SalesOrderTemplateUpdateInsurance": True,
         "SalesOrderTemplateUpdateItem": True,
         "SalesOrderTemplateUpdateItemsWithDefaultPriceOption": True,
+        "SalesOrderTemplateUpdateItemPayor": True,
         "SalesOrderTemplateUpdateWIPState": True,
         "SalesOrderUpdate": True,
         "SalesOrderUpdateInsurance": True,
@@ -74,13 +76,13 @@ class SalesOrder(BaseService):
         "StopReasonSalesOrderTemplateUpdate": True,
         "StopReasonSalesOrderUpdate": True,
         "PatientNoteCommentCreate": True,
+        "PatientNoteCommentFetch": True,
         "PatientNoteCommentUpdate": True,
     }
     special_methods = {
         "SalesOrderTemplateItemFrequencyFetchByBrightreeID": ("BrightreeID",),
         "StopReasonSalesOrderFetchByBrightreeID": ("BrightreeID",),
         "StopReasonSalesOrderTemplateFetchByBrightreeID": ("BrightreeID",),
-        "PatientNoteCommentFetch": ("PatientNoteKey",),
     }
 
     def SalesOrderFetchByBrightreeID(self, query):
@@ -98,3 +100,20 @@ class SalesOrder(BaseService):
         if brightree_id <= 0:
             raise BrightreeException(f"Invalid Brightree ID: {brightree_id}", 1003)
         return self._api_call("StopReasonSalesOrderFetchByBrightreeID", {"BrightreeID": brightree_id})
+
+    def PatientNoteCommentFetch(self, patient_note_key_or_query):
+        if self._is_iterable(patient_note_key_or_query):
+            return self._call_with_query("PatientNoteCommentFetch", patient_note_key_or_query)
+        return self._api_call("PatientNoteCommentFetch", {"PatientNoteKey": patient_note_key_or_query})
+
+    def patient_notes_comment_fetch(self, patient_note_key):
+        return self._api_call("PatientNoteCommentFetch", {"PatientNoteKey": patient_note_key})
+
+    def patient_note_comment_fetch(self, patient_note_key):
+        return self.patient_notes_comment_fetch(patient_note_key)
+
+    def sales_order_quick_add_item_with_items_data_return(self, payload):
+        return self._call_with_query("SalesOrderQuickAddItemWithItemsDataReturn", payload)
+
+    def sales_order_template_update_item_payor(self, payload):
+        return self._call_with_query("SalesOrderTemplateUpdateItemPayor", payload)

@@ -178,6 +178,19 @@ client = Brightree(
 )
 ```
 
+Current default endpoint versions:
+
+- `patient`: `v0100-2410`
+- `salesorder`: `v0100-2409`
+- `security`: `v0100-2407`
+
+## Recent Changes
+
+- Updated the default Patient endpoint to `v0100-2410`.
+- Updated the default Sales Order endpoint to `v0100-2409`.
+- Kept the default Security endpoint on `v0100-2407`.
+- Added convenience wrappers for patient opt-in status, additional patient contacts, sales order note comment fetch aliases, sales order passthrough methods, and security BDM permission operations.
+
 ## Error Handling
 
 The library raises `BrightreeException` for configuration issues, authentication problems, parameter validation failures, and SOAP faults.
@@ -438,6 +451,9 @@ Dictionary payload methods:
 - `PharmacyPatientClinicalInfoFetchByBrightreeID(query)`
 - `FetchPatientOptInStatus(query)`
 - `UpdatePatientOptInStatus(query)`
+- `AdditionalPatientContactCreate(query)`
+- `AdditionalPatientContactFetchByBrightreeID(query)`
+- `AdditionalPatientContactUpdate(query)`
 
 Positional convenience methods:
 
@@ -453,6 +469,11 @@ Positional convenience methods:
 - `PharmacyPatientLabResultsFetchByBrightreeIDAndPatientBrightreeID(patient_brightree_id, brightree_id)`
 - `PharmacyPatientMedicationHistoryFetchByBrightreeIDAndPatientBrightreeID(brightree_id, patient_brightree_id)`
 - `PharmacyPatientMostRecentLabResultsFetchByPatientBrightreeID(brightree_id)`
+- `fetch_patient_opt_in_status(brightree_id, patient_phone)`
+- `update_patient_opt_in_status(patient_opt_in_status)`
+- `additional_patient_contact_create(additional_patient_contact)`
+- `additional_patient_contact_fetch_by_brightree_id(patient_brightree_id)`
+- `additional_patient_contact_update(brightree_patient_contact_key, additional_patient_contact)`
 
 ### `Pickup`
 
@@ -596,6 +617,7 @@ Dictionary payload methods:
 - `SalesOrderOverrideValidationHeaderMessage(query)`
 - `SalesOrderPayorSearch(query)`
 - `SalesOrderQuickAddItem(query)`
+- `SalesOrderQuickAddItemWithItemsDataReturn(query)`
 - `SalesOrderRemoveItem(query)`
 - `SalesOrderRemoveMarketingReferral(query)`
 - `SalesOrderSearch(query)`
@@ -619,6 +641,7 @@ Dictionary payload methods:
 - `SalesOrderTemplateUpdate(query)`
 - `SalesOrderTemplateUpdateInsurance(query)`
 - `SalesOrderTemplateUpdateItem(query)`
+- `SalesOrderTemplateUpdateItemPayor(query)`
 - `SalesOrderTemplateUpdateItemsWithDefaultPriceOption(query)`
 - `SalesOrderTemplateUpdateWIPState(query)`
 - `SalesOrderUpdate(query)`
@@ -637,6 +660,7 @@ Dictionary payload methods:
 - `StopReasonSalesOrderTemplateUpdate(query)`
 - `StopReasonSalesOrderUpdate(query)`
 - `PatientNoteCommentCreate(query)`
+- `PatientNoteCommentFetch(query)`
 - `PatientNoteCommentUpdate(query)`
 
 Positional convenience methods:
@@ -644,7 +668,8 @@ Positional convenience methods:
 - `SalesOrderTemplateItemFrequencyFetchByBrightreeID(brightree_id)`
 - `StopReasonSalesOrderFetchByBrightreeID(brightree_id)`
 - `StopReasonSalesOrderTemplateFetchByBrightreeID(brightree_id)`
-- `PatientNoteCommentFetch(patient_note_key)`
+- `patient_notes_comment_fetch(patient_note_key)`
+- `patient_note_comment_fetch(patient_note_key)`
 
 ### `Security`
 
@@ -660,12 +685,16 @@ Dictionary payload methods:
 - `UserGroupCreate(query)`
 - `UserGroupUpdate(query)`
 - `UserGroupFetchByBrightreeID(query)`
+- `UserGroupBDMPermissionsFetchByUserGroupBrightreeID(query)`
+- `UserGroupBDMPermissionsUpdate(query)`
 - `UserGroupPermissionsFetchByUserGroupBrightreeID(query)`
 - `UserGroupPermissionsUpdate(query)`
 
 Positional convenience methods:
 
 - `UserFetchByBrightreeID(brightree_id)`
+- `user_group_bdm_permissions_fetch_by_user_group_brightree_id(user_group_brightree_id)`
+- `user_group_bdm_permissions_update(user_group_brightree_id, user_group_bdm_permissions)`
 
 ## Notes
 
