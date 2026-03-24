@@ -56,7 +56,7 @@ class ServiceTest(unittest.TestCase):
         )
         self.assertEqual(
             config["service"]["salesorder"],
-            "https://webservices.brightree.net/v0100-2409/OrderEntryService/SalesOrderService.svc",
+            "https://webservices.brightree.net/v0100-2408/OrderEntryService/SalesOrderService.svc",
         )
         self.assertEqual(
             config["service"]["security"],

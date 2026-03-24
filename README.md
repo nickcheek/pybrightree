@@ -181,13 +181,13 @@ client = Brightree(
 Current default endpoint versions:
 
 - `patient`: `v0100-2410`
-- `salesorder`: `v0100-2409`
+- `salesorder`: `v0100-2408`
 - `security`: `v0100-2407`
 
 ## Recent Changes
 
 - Updated the default Patient endpoint to `v0100-2410`.
-- Updated the default Sales Order endpoint to `v0100-2409`.
+- Kept the default Sales Order endpoint on `v0100-2408` because `v0100-2409` is not working in this wrapper's target environment.
 - Kept the default Security endpoint on `v0100-2407`.
 - Added convenience wrappers for patient opt-in status, additional patient contacts, sales order note comment fetch aliases, sales order passthrough methods, and security BDM permission operations.
 
