@@ -11,7 +11,18 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from brightree.exceptions import BrightreeException
-from brightree.services import CustomField, Doctor, Patient, SalesOrder, Security
+from brightree.services import (
+    CustomField,
+    Doctor,
+    Document,
+    Insurance,
+    Inventory,
+    Patient,
+    Pickup,
+    Reference,
+    SalesOrder,
+    Security,
+)
 from brightree.services.base import default_config
 
 
@@ -48,19 +59,23 @@ class ServiceTest(unittest.TestCase):
     def test_default_config_contains_known_services(self) -> None:
         config = default_config()
         self.assertIn("service", config)
-        self.assertIn("patient", config["service"])
-        self.assertIn("doctor", config["service"])
         self.assertEqual(
-            config["service"]["patient"],
-            "https://webservices.brightree.net/v0100-2410/OrderEntryService/patientservice.svc",
-        )
-        self.assertEqual(
-            config["service"]["salesorder"],
-            "https://webservices.brightree.net/v0100-2408/OrderEntryService/SalesOrderService.svc",
-        )
-        self.assertEqual(
-            config["service"]["security"],
-            "https://webservices.brightree.net/v0100-2407/SecurityService/UserSecurityService.svc",
+            config["service"],
+            {
+                "document": "https://webservices.brightree.net/v0100-2108/DocumentationService/DocumentManagementService.svc",
+                "patient": "https://webservices.brightree.net/v0100-2410/OrderEntryService/patientservice.svc",
+                "documentation": "https://webservices.brightree.net/v0100-2004/DocumentationService/DocumentationService.svc",
+                "custom": "https://webservices.brightree.net/v0100-1610/CustomFieldService/CustomFieldService.svc",
+                "insurance": "https://webservices.brightree.net/v0100-2310/OrderEntryService/InsuranceService.svc",
+                "reference": "https://webservices.brightree.net/v0100-2409/ReferenceDataService/ReferenceDataService.svc",
+                "doctor": "https://webservices.brightree.net/v0100-2406/DoctorService/DoctorService.svc",
+                "inventory": "https://webservices.brightree.net/v0100-2309/InventoryService/InventoryService.svc",
+                "pickup": "https://webservices.brightree.net/v0100-2007/OrderEntryService/PickupExchangeService.svc",
+                "salesorder": "https://webservices.brightree.net/v0100-2408/OrderEntryService/SalesOrderService.svc",
+                "invoice": "https://webservices.brightree.net/v0100-2409/InvoiceService/InvoiceService.svc",
+                "security": "https://webservices.brightree.net/v0100-2407/SecurityService/UserSecurityService.svc",
+                "pricing": "https://webservices.brightree.net/v0100-1908/InventoryService/PricingService.svc",
+            },
         )
 
     def test_constructor_requires_credentials(self) -> None:
@@ -181,6 +196,23 @@ class ServiceTest(unittest.TestCase):
             {"BrightreePatientContactKey": 55, "AdditionalPatientContact": {"Name": "Jane Updated"}},
         )
 
+        camel_create_result = service.AdditionalPatientContactCreate({"Name": "Janet"})
+        self.assertEqual(camel_create_result["method"], "AdditionalPatientContactCreate")
+        self.assertEqual(camel_create_result["params"], {"AdditionalPatientContact": {"Name": "Janet"}})
+
+        camel_fetch_result = service.AdditionalPatientContactFetchByBrightreeID("999")
+        self.assertEqual(camel_fetch_result["params"], {"PatientBrightreeID": "999"})
+
+        patient_id_result = service.AdditionalPatientContactFetchByPatientID("P-101")
+        self.assertEqual(patient_id_result["method"], "AdditionalPatientContactFetchByPatientID")
+        self.assertEqual(patient_id_result["params"], {"PatientID": "P-101"})
+
+        camel_update_result = service.AdditionalPatientContactUpdate(66, {"Name": "Janet Updated"})
+        self.assertEqual(
+            camel_update_result["params"],
+            {"BrightreePatientContactKey": 66, "AdditionalPatientContact": {"Name": "Janet Updated"}},
+        )
+
     def test_additional_patient_contact_methods_validate_inputs(self) -> None:
         service = Patient(info_for("patient"), client_factory=FakeSoapClient)
 
@@ -206,18 +238,21 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 1003)
         self.assertIn("BrightreeID is required for SalesOrderFetchByBrightreeID", str(ctx.exception))
 
-    def test_sales_order_patient_note_comment_fetch_aliases(self) -> None:
+    def test_sales_order_live_method_coverage_and_removed_patient_note_comment_methods(self) -> None:
         service = SalesOrder(info_for("salesorder"), client_factory=FakeSoapClient)
-        plural_result = service.patient_notes_comment_fetch(44)
-        alias_result = service.patient_note_comment_fetch(44)
-        direct_result = service.PatientNoteCommentFetch(44)
-        query_result = service.PatientNoteCommentFetch({"PatientNoteKey": 44})
+        linked_par_result = service.SalesOrderQuickAddItemWithLinkedPAR({"SalesOrderBrightreeID": 44})
+        self.assertEqual(linked_par_result["method"], "SalesOrderQuickAddItemWithLinkedPAR")
+        self.assertEqual(linked_par_result["params"], {"SalesOrderBrightreeID": 44})
 
-        self.assertEqual(plural_result["method"], "PatientNoteCommentFetch")
-        self.assertEqual(plural_result["params"], {"PatientNoteKey": 44})
-        self.assertEqual(alias_result["params"], {"PatientNoteKey": 44})
-        self.assertEqual(direct_result["params"], {"PatientNoteKey": 44})
-        self.assertEqual(query_result["params"], {"PatientNoteKey": 44})
+        for removed_name in (
+            "PatientNoteCommentCreate",
+            "PatientNoteCommentFetch",
+            "PatientNoteCommentUpdate",
+            "patient_notes_comment_fetch",
+            "patient_note_comment_fetch",
+        ):
+            with self.assertRaises(AttributeError):
+                getattr(service, removed_name)
 
     def test_sales_order_new_passthrough_methods(self) -> None:
         service = SalesOrder(info_for("salesorder"), client_factory=FakeSoapClient)
@@ -231,6 +266,73 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(quick_add_result["params"], quick_add_payload)
         self.assertEqual(payor_result["method"], "SalesOrderTemplateUpdateItemPayor")
         self.assertEqual(payor_result["params"], payor_payload)
+
+    def test_patient_live_note_comment_and_contact_methods_are_available(self) -> None:
+        service = Patient(info_for("patient"), client_factory=FakeSoapClient)
+
+        self.assertEqual(
+            service.PatientNoteCommentCreate({"PatientNoteKey": 10, "Comment": "ok"})["method"],
+            "PatientNoteCommentCreate",
+        )
+        self.assertEqual(
+            service.PatientNoteCommentsFetch({"PatientNoteKey": 10})["method"],
+            "PatientNoteCommentsFetch",
+        )
+        self.assertEqual(
+            service.PatientNoteCommentUpdate({"PatientNoteKey": 10, "Comment": "updated"})["method"],
+            "PatientNoteCommentUpdate",
+        )
+        self.assertEqual(
+            service.FetchPatientOptInStatus(12345, "5551234567")["method"],
+            "FetchPatientOptInStatus",
+        )
+        self.assertEqual(
+            service.UpdatePatientOptInStatus({"Status": True})["params"],
+            {"patientOptInStatus": {"Status": True}},
+        )
+
+    def test_reference_uses_live_wsdl_operation_spelling(self) -> None:
+        service = Reference(info_for("reference"), client_factory=FakeSoapClient)
+        result = service.DelivryTechnicianFetchAll()
+        self.assertEqual(result["method"], "DelivryTechnicianFetchAll")
+        self.assertEqual(result["params"], {})
+        with self.assertRaises(AttributeError):
+            service.DeliveryTechnicianFetchAll()
+
+    def test_other_services_include_verified_php_methods(self) -> None:
+        self.assertEqual(Doctor(info_for("doctor"), client_factory=FakeSoapClient).CMNFaxScheduleFetchAll()["method"], "CMNFaxScheduleFetchAll")
+        self.assertEqual(Document(info_for("document"), client_factory=FakeSoapClient).StoreDocumentAndReturnInfo({"Doc": 1})["method"], "StoreDocumentAndReturnInfo")
+
+        insurance = Insurance(info_for("insurance"), client_factory=FakeSoapClient)
+        self.assertEqual(insurance.PriceTableFetchByBrightreeID({"BrightreeID": 1})["method"], "PriceTableFetchByBrightreeID")
+        self.assertEqual(insurance.PriceTableUpdate({"BrightreeID": 1})["method"], "PriceTableUpdate")
+        self.assertEqual(insurance.SupplyAllowanceRuleSetFetchAll()["method"], "SupplyAllowanceRuleSetFetchAll")
+
+        inventory = Inventory(info_for("inventory"), client_factory=FakeSoapClient)
+        for method_name in (
+            "ItemMaintenanceAddTracking",
+            "ItemMaintenanceFetchByBrightreeID",
+            "ItemMaintenanceNoteCreate",
+            "ItemMaintenanceReasonFetchAll",
+            "ItemMaintenanceUpdate",
+            "ItemSearchWithDetails",
+            "LocationFetchByBrightreeID",
+            "ManufacturerInfoFetchAll",
+        ):
+            method = getattr(inventory, method_name)
+            payload = {} if method_name in {"ItemMaintenanceReasonFetchAll", "ManufacturerInfoFetchAll"} else {"BrightreeID": 1}
+            result = method() if payload == {} else method(payload)
+            self.assertEqual(result["method"], method_name)
+
+        pickup = Pickup(info_for("pickup"), client_factory=FakeSoapClient)
+        self.assertEqual(
+            pickup.PickupExchangeUpdateWIPInfoFromTemplate({"BrightreeID": 1})["method"],
+            "PickupExchangeUpdateWIPInfoFromTemplate",
+        )
+        self.assertEqual(pickup.PickupExchangeWIPStatesFetchAll()["method"], "PickupExchangeWIPStatesFetchAll")
+
+        security = Security(info_for("security"), client_factory=FakeSoapClient)
+        self.assertEqual(security.Ping()["method"], "Ping")
 
     def test_security_user_group_bdm_permissions_methods(self) -> None:
         service = Security(info_for("security"), client_factory=FakeSoapClient)

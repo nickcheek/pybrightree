@@ -6,27 +6,47 @@ from .base import BaseService
 
 class Patient(BaseService):
     methods = {
+        "AdditionalPatientContactCreate": True,
+        "FinancialNoteCreate": True,
+        "FinancialNoteFetchByPatient": True,
+        "FinancialNoteSearch": True,
+        "FinancialNoteUpdate": True,
         "FacilityMasterInfoFetchAll": False,
+        "JustificationNoteCreate": True,
+        "JustificationNoteFetchByPatient": True,
+        "JustificationNoteSearch": True,
+        "JustificationNoteUpdate": True,
         "FacilityResidentCreate": True,
         "PatientCreate": True,
         "PatientSearch": True,
         "PatientUpdate": True,
+        "PatientNoteCommentCreate": True,
+        "PatientNoteCommentsFetch": True,
+        "PatientNoteCommentUpdate": True,
         "PatientNoteCreate": True,
         "PatientNoteSearch": True,
+        "PatientNoteReasonTemplateFetch": True,
         "PatientNoteUpdate": True,
         "PatientPayorAdd": True,
         "PatientPayorFetch": True,
         "PatientPayorUpdate": True,
         "PatientPhoneNumberSearch": True,
+        "PractitionerNoteCreate": True,
+        "PractitionerNoteFetchByPatient": True,
+        "PractitionerNoteSearch": True,
+        "PractitionerNoteUpdate": True,
+        "ProgressNoteCreate": True,
+        "ProgressNoteFetchByPatient": True,
+        "ProgressNoteSearch": True,
+        "ProgressNoteUpdate": True,
         "PatientUpdateSleepTherapyPatientID": True,
         "PharmacyPatientClinicalInfoFetchByBrightreeID": True,
         "FetchPatientOptInStatus": True,
         "UpdatePatientOptInStatus": True,
-        "AdditionalPatientContactCreate": True,
-        "AdditionalPatientContactFetchByBrightreeID": True,
-        "AdditionalPatientContactUpdate": True,
     }
     special_methods = {
+        "AdditionalPatientContactFetchByBrightreeID": ("PatientBrightreeID",),
+        "AdditionalPatientContactFetchByPatientID": ("PatientID",),
         "PatientAddMarketingReferral": ("BrightreeID", "BrightreeReferralID"),
         "PatientFetchByExternalID": ("ExternalID",),
         "PatientFetchByPatientID": ("PatientID",),
@@ -121,3 +141,18 @@ class Patient(BaseService):
                 "AdditionalPatientContact": payload,
             },
         )
+
+    def AdditionalPatientContactCreate(self, additional_patient_contact):
+        return self.additional_patient_contact_create(additional_patient_contact)
+
+    def AdditionalPatientContactFetchByBrightreeID(self, patient_brightree_id):
+        return self.additional_patient_contact_fetch_by_brightree_id(patient_brightree_id)
+
+    def AdditionalPatientContactUpdate(self, brightree_patient_contact_key: int, additional_patient_contact):
+        return self.additional_patient_contact_update(brightree_patient_contact_key, additional_patient_contact)
+
+    def FetchPatientOptInStatus(self, brightree_id: int, patient_phone: str):
+        return self.fetch_patient_opt_in_status(brightree_id, patient_phone)
+
+    def UpdatePatientOptInStatus(self, patient_opt_in_status):
+        return self.update_patient_opt_in_status(patient_opt_in_status)

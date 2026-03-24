@@ -5,6 +5,7 @@ from .base import BaseService
 
 class Doctor(BaseService):
     methods = {
+        "CMNFaxScheduleFetchAll": False,
         "DoctorCreate": True,
         "DoctorNoteCreate": True,
         "DoctorNoteUpdate": True,

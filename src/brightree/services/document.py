@@ -13,6 +13,7 @@ class Document(BaseService):
         "DocumentReviewUpdate": True,
         "DocumentSearch": True,
         "GenerateDocumentID": True,
+        "StoreDocumentAndReturnInfo": True,
         "StoreDocument": True,
     }
     special_methods = {

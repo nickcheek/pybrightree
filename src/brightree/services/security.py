@@ -6,6 +6,7 @@ from .base import BaseService
 
 class Security(BaseService):
     methods = {
+        "Ping": False,
         "UserCreate": True,
         "UserSearch": True,
         "UserUpdate": True,

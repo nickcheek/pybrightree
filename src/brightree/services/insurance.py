@@ -29,7 +29,10 @@ class Insurance(BaseService):
         "ItemGroupFetchAll": False,
         "PARFormFetchAll": False,
         "Ping": False,
+        "PriceTableFetchByBrightreeID": True,
         "PriceTableSearch": True,
+        "PriceTableUpdate": True,
+        "SupplyAllowanceRuleSetFetchAll": False,
         "SpanDateSplit": True,
     }
     special_methods = {

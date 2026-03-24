@@ -25,6 +25,8 @@ class Pickup(BaseService):
         "PickupExchangeUpdate": True,
         "PickupExchangeUpdateItem": True,
         "PickupExchangeUpdatePODStatus": True,
+        "PickupExchangeUpdateWIPInfoFromTemplate": True,
+        "PickupExchangeWIPStatesFetchAll": False,
     }
 
     def PickupExchangeFetchByBrightreeID(self, query):
